@@ -116,12 +116,51 @@ classdef DualN
             h = DualN( f, D );
         end
         
-        % Raiz Cuadrada  
-        function h = sqrt( u )
-            f = sqrt( u.f );
-            D = u.D/(2*sqrt( u.f ));
-            h = DualN( f, D );
+        % División u/v
+        function h = mrdivide(u,v)
+            if ~isa(u,'DualN')
+                f = u / v.f;
+                D = -u * v.D / (v.f)^2;
+            elseif ~isa(v,'DualN')
+                f = u.f / v;
+                D = u.D / v;
+            else
+                f = u.f / v.f;
+                D = (u.D*v.f - u.f*v.D)/(v.f)^2;
+            end
+            h = DualN(f,D);
         end
+
+
+        % sqrt
+        function h = sqrt(u)
+            f = sqrt(u.f);
+            D = u.D / (2*sqrt(u.f));
+            h = DualN(f,D);
+        end
+
+
+        % tan
+        function h = tan(u)
+            f = tan(u.f);
+            D = (1 + f^2)*u.D;
+            h = DualN(f,D);
+        end
+
+        % asin
+        function h = asin(u)
+            f = asin(u.f);
+            D = u.D / sqrt(1 - u.f^2);
+            h = DualN(f,D);
+        end
+
+        % atan
+        function h = atan(u)
+            f = atan(u.f);
+            D = u.D / (1 + u.f^2);
+            h = DualN(f,D);
+        end
+        
         
         
         

@@ -116,8 +116,177 @@ classdef DualH
             end
             h = DualH( f, D1, D2, DD );
         end
+            % Division
+        function h = mrdivide(u,v)
+
+            if ~isa(u,'DualH')
+
+                f = u / v.f;
+
+                D1 = -u*v.D1/(v.f)^2;
+                D2 = -u*v.D2/(v.f)^2;
+
+                DD = 2*u*v.D1*v.D2/(v.f)^3 ...
+                    - u*v.DD/(v.f)^2;
+
+            elseif ~isa(v,'DualH')
+
+                f = u.f / v;
+
+                D1 = u.D1 / v;
+                D2 = u.D2 / v;
+                DD = u.DD / v;
+
+            else
+
+                f = u.f / v.f;
+
+                D1 = (u.D1*v.f - u.f*v.D1)/(v.f)^2;
+
+                D2 = (u.D2*v.f - u.f*v.D2)/(v.f)^2;
+
+                DD = ...
+                    (u.DD*v.f ...
+                    - u.D1*v.D2 ...
+                    - u.D2*v.D1 ...
+                    - u.f*v.DD)/(v.f)^2 ...
+                    + 2*u.f*v.D1*v.D2/(v.f)^3;
+
+            end
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+        %Exponencial
+           function h = exp(u)
+
+            ef = exp(u.f);
+
+            f = ef;
+
+            D1 = ef*u.D1;
+            D2 = ef*u.D2;
+
+            DD = ef*(u.D1*u.D2 + u.DD);
+
+            h = DualH(f,D1,D2,DD);
+
+        end
         
+
+        %Logaritmo 
+        function h = log(u)
+
+            f = log(u.f);
+
+            D1 = u.D1/u.f;
+            D2 = u.D2/u.f;
+
+            DD = u.DD/u.f ...
+                - (u.D1*u.D2)/(u.f)^2;
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+
+        %Raiz 
+        function h = sqrt(u)
+
+            f = sqrt(u.f);
+
+            D1 = u.D1/(2*f);
+            D2 = u.D2/(2*f);
+
+            DD = u.DD/(2*f) ...
+                - (u.D1*u.D2)/(4*f^3);
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+
+        %Seno
+        function h = sin(u)
+
+            f = sin(u.f);
+
+            D1 = cos(u.f)*u.D1;
+            D2 = cos(u.f)*u.D2;
+
+            DD = cos(u.f)*u.DD ...
+                - sin(u.f)*u.D1*u.D2;
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+
+        %Coseno
+        function h = cos(u)
+
+            f = cos(u.f);
+
+            D1 = -sin(u.f)*u.D1;
+            D2 = -sin(u.f)*u.D2;
+
+            DD = -sin(u.f)*u.DD ...
+                - cos(u.f)*u.D1*u.D2;
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+
+        %Tangente
+        function h = tan(u)
+
+            f = tan(u.f);
+
+            sec2 = 1 + f^2;
+
+            D1 = sec2*u.D1;
+            D2 = sec2*u.D2;
+
+            DD = 2*f*sec2*u.D1*u.D2 ...
+                + sec2*u.DD;
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+
+        %Arcsen
+        function h = asin(u)
+
+            raiz = sqrt(1-u.f^2);
+
+            f = asin(u.f);
+
+            D1 = u.D1/raiz;
+            D2 = u.D2/raiz;
+
+            DD = u.DD/raiz ...
+                + u.f*u.D1*u.D2/(raiz^3);
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+
+        %ArcTan
+        function h = atan(u)
+
+            den = 1 + u.f^2;
+
+            f = atan(u.f);
+
+            D1 = u.D1/den;
+            D2 = u.D2/den;
+
+            DD = u.DD/den ...
+                - 2*u.f*u.D1*u.D2/(den^2);
+
+            h = DualH(f,D1,D2,DD);
+
+        end
+
         
+
         
     end % methods
     

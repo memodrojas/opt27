@@ -1,59 +1,49 @@
-%fn = @fn8_1
-%x0 = [ 4 2 -1 ]
+function [minimo, trayectoria] = SDM(fn, x0)
+iterPmax = 10000;
+iterSmax = 10000;
+tolP = 1e-6;
+tolS = tolP / 10;
 
-function minimo = SDM( fn, x0 )
+dim = length(x0);
+x = x0(:)'; % Vector fila
+iterP = 1;
+[G, F] = gradiente(fn, x);
+trayectoria = [x, F];
 
-    iterMax = 10000;
-    iterPmax = iterMax;
-    iterSmax = iterMax;
-    
-    tol = 1e-6;
-    tolP = tol;
-    tolS = tolP/10;
-    
-    dim = length(x0);
-    
-    x = x0; % Valor inicial
-    iterP = 1;
-    [ G, F ] = gradiente( fn, x );
-    while( (norm(G)>tolP) && (iterP <= iterPmax) ) 
-     
-        % NEWTON 1D TRAZA
-        alfa = 0; % Valor inicial
-        iterS = 1;
-        delta = 1;
-        while ( (abs(delta)>tolS) && (iterS <= iterSmax) )
-            
-            AA = DualE(alfa,1,0); % Dual Extendido
-            XX = cell(dim,1);
-            for i = 1:dim
-                XX{i} = x(i) - AA*G(i);
-            end
-            
-            YY = fn( XX );
-            
-            delta = YY.D/YY.DD;
-            
-            alfa = alfa - delta;
-        
-            iterS = iterS + 1;
-            
-        end
-        
-        fprintf('iterP = %5d, iterS = %5d, X = [ ', iterP, iterS)
-        fprintf('%g ',x)
-        fprintf(']\n')
-        
+while (norm(G) > tolP) && (iterP <= iterPmax)
+    % Búsqueda de línea exacta: Newton 1D sobre phi(alfa) = f(x - alfa*G)
+    alfa = 0;
+    iterS = 1;
+    delta = inf;
+    while (abs(delta) > tolS) && (iterS <= iterSmax)
+        AA = DualE(alfa, 1, 0);
+        XX = cell(dim, 1);
         for i = 1:dim
-            x(i) = XX{i}.f;
+            XX{i} = x(i) - AA * G(i);
         end
-        iterP = iterP+1;
-        [ G, F ] = gradiente( fn, x );
-        
+        YY = fn(XX);
+
+        if abs(YY.DD) < eps
+            break;
+        end
+        delta = YY.D / YY.DD;
+        alfa = alfa - delta;
+        iterS = iterS + 1;
     end
-    
-    minimo = x;
-        
-        
-        
+
+    % Actualización con el alfa final
+    for i = 1:dim
+        x(i) = x(i) - alfa * G(i);
+    end
+
+    fprintf('iterP = %5d, iterS = %5d, X = [ ', iterP, iterS);
+    fprintf('%g ', x);
+    fprintf(']\n');
+
+    iterP = iterP + 1;
+    [G, F] = gradiente(fn, x);
+    trayectoria(iterP, :) = [x, F];
+end
+
+minimo = x;
 end
