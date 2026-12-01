@@ -40,6 +40,5 @@ for i = 1:dim-1
 end
 end
 
-fn = @(X) (X{1} - 4)^4 + (X{2} - 3)^2 + 4*(X{3} + 5)^4;
-[min_n3d, traj_n3d] = Newton3D(fn, [3 2 -1])
-% ... código de hessiana y otras funciones ...
+%fn = @(X) (X{1} - 4)^4 + (X{2} - 3)^2 + 4*(X{3} + 5)^3;
+%[min_n3d, traj_n3d] = Newton3D(fn, [3 2 -1])

@@ -3,7 +3,7 @@ function [raiz, iter] = NewtonR1D(fn, x0)
     MAXITER = 10000;
     
     x = x0;
-    iter = 1;
+    iter = 10;
     delta = inf;
     
     while (abs(delta) > tol) && (iter <= MAXITER)
@@ -26,5 +26,5 @@ function [raiz, iter] = NewtonR1D(fn, x0)
 end
 
 
-f1d = @(x) x^4 - 14*x^3 + 60*x^2 - 70*x;
-[optimo, iter] = NewtonR1D(f1d, 0)
+%f1d = @(x) x^4 - 14*x^3 + 60*x^2 - 70*x;
+%[optimo, iter] = NewtonR1D(f1d, 0)
