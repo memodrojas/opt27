@@ -1,71 +1,78 @@
 % fn = @fn8_1
 % x0 = [ 4 2 -1 ]
 
-function [minimo, trayectoria] = BFGS(fn, x0)
+function [minimo, trayectoria] = BFGS_exacto(fn, x0)
     iterMax = 10000;
-    tol = 1e-6;
-    c1 = 1e-4;
-    rho = 0.5;
-    
+    tolP = 1e-6;                % Tolerancia para ||G||
+    tolS = tolP / 10;           % Tolerancia para la búsqueda de línea 1D
+
     dim = length(x0);
-    x = x0(:);           % Vector columna interno
-    H = eye(dim);        % H_0 = I (simétrica definida positiva)
-    
-    [G, F] = gradiente(fn, x');
+    x = x0(:);                  % Vector columna [n x 1]
+    H = eye(dim);               % Aproximación inicial de la inversa del Hessiano (H_0 = I)
+
+    [G, F] = gradiente(fn, x'); % Evalúa gradiente y función
     G = G(:);
     trayectoria = [x', F];
-    
-    iter = 1;
-    while (norm(G) > tol) && (iter <= iterMax)
+    iterP = 1;
+
+    while (norm(G) > tolP) && (iterP <= iterMax)
+
         % 1. Dirección cuasi-Newton
         d = -H * G;
-        
-        % Resguardo: si d deja de ser de descenso, reiniciar H = I
-        if G' * d >= 0
+        if G' * d >= 0          % Resguardo: si deja de ser de descenso, reinicia H
             H = eye(dim);
             d = -G;
         end
-        
-        % 2. Backtracking (Armijo) empezando en alfa = 1
-        alfa = 1.0;
-        while alfa > 1e-12
-            x_nuevo = x + alfa * d;
-            XX = num2cell(x_nuevo);
-            if fn(XX) <= F + c1 * alfa * (G' * d)
+
+        % 2. Búsqueda de línea exacta: Newton 1D sobre phi(alfa) = f(x + alfa*d)
+        alfa = 0;
+        iterS = 1;
+        delta = 1;
+        while (abs(delta) > tolS) && (iterS <= iterMax)
+            AA = DualE(alfa, 1, 0);
+            XX = cell(dim, 1);
+            for i = 1:dim
+                XX{i} = x(i) + AA * d(i);
+            end
+            YY = fn(XX);
+
+            if abs(YY.DD) < eps
                 break;
             end
-            alfa = rho * alfa;
+            delta = YY.D / YY.DD;
+            alfa = alfa - delta;
+            iterS = iterS + 1;
         end
-        
-        % 3. Actualizar punto y evaluar nuevo gradiente
+
+        % 3. Nuevo punto y nuevo gradiente
         x_nuevo = x + alfa * d;
         [G_nuevo, F_nuevo] = gradiente(fn, x_nuevo');
         G_nuevo = G_nuevo(:);
-        
-        % 4. Incrementos dx y dg
+
+        % 4. Incrementos para la ecuación de la secante
         dx = x_nuevo - x;
         dg = G_nuevo - G;
-        
-        % 5. Actualización BFGS (Chong & Zak, Sec. 11.4)
+
+        % 5. Actualización BFGS
         denom = dg' * dx;
-        if denom > 1e-12
+        if denom > 1e-12        % Condición de curvatura para mantener H definida positiva
             Hdg = H * dg;
-            termino1 = (1 + (dg' * Hdg) / denom) * ((dx * dx') / denom);
-            termino2 = (Hdg * dx' + dx * Hdg') / denom;
-            H = H + termino1 - termino2;
+            H = H + (1 + (dg' * Hdg) / denom) * ((dx * dx') / denom) ...
+                  - (Hdg * dx' + dx * Hdg') / denom;
         end
-        
+
+        % 6. Avanzar iteración
         x = x_nuevo;
         G = G_nuevo;
         F = F_nuevo;
-        
-        fprintf('iter = %5d, alfa = %g, ||G|| = %e, X = [ ', iter, alfa, norm(G));
+
+        fprintf('iterP = %5d, iterS = %5d, X = [ ', iterP, iterS);
         fprintf('%g ', x');
         fprintf(']\n');
-        
-        iter = iter + 1;
-        trayectoria(iter, :) = [x', F];
+
+        iterP = iterP + 1;
+        trayectoria(iterP, :) = [x', F];
     end
-    
-    minimo = x';
+
+    minimo = x';                % Devuelve vector fila
 end
